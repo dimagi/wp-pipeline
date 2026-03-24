@@ -76,7 +76,7 @@ def test_raises_on_upload_failure(tmp_path):
 
 @rsps_lib.activate
 def test_skips_file_already_in_manifest(tmp_path):
-    img = _make_image(tmp_path, "flickr-333.jpg")
+    _make_image(tmp_path, "flickr-333.jpg")
     # Pre-populate manifest
     manifest = {"assets": {"flickr-333.jpg": {"id": 55, "url": "https://example.com/flickr-333.jpg"}}, "page": None, "runs": []}
     (tmp_path / "run-manifest.json").write_text(json.dumps(manifest))
