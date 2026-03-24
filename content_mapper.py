@@ -8,7 +8,6 @@ Two-phase usage:
 """
 
 import re
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -57,7 +56,8 @@ def _canonical_prefix(source_ref: str) -> str:
         return f"figma-{_slugify(source_ref[6:].strip())}"
     if source_ref.startswith("./"):
         return source_ref[2:]
-    raise SpecError(f"Unknown asset source prefix: {source_ref!r}")
+    # This branch is unreachable: _is_asset_ref guarantees only known prefixes reach here.
+    raise AssertionError(f"Unreachable: unexpected asset source ref {source_ref!r}")  # pragma: no cover
 
 
 def _is_asset_ref(value: str) -> bool:
@@ -125,7 +125,7 @@ def parse_spec(spec_path: Path, template_dir: Path) -> dict[str, Any]:
     return {
         "frontmatter": frontmatter,
         "variables": sections,
-        "image_vars": list(image_var_names),
+        "image_vars": sorted(image_var_names),
         "asset_refs": asset_refs,
     }
 
@@ -143,7 +143,7 @@ def resolve_assets(parsed: dict[str, Any], asset_map: dict[str, dict]) -> dict[s
     for var_name, ref_info in asset_refs.items():
         prefix = ref_info["canonical_prefix"]
         # Match by exact key or by prefix (for flickr, extension unknown at parse time)
-        matched = asset_map.get(prefix) or next(
+        matched = next(
             (v for k, v in asset_map.items() if k == prefix or k.startswith(prefix + ".")),
             None,
         )
