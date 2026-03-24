@@ -1,3 +1,4 @@
+import json
 import pytest
 import responses as rsps_lib
 from pathlib import Path
@@ -45,7 +46,6 @@ def test_creates_new_page(template_path, variables, wp_meta):
 
     assert result["id"] == 55
     posted = rsps_lib.calls[-1].request
-    import json
     body = json.loads(posted.body)
     assert "Spring 2025" in body["content"]
     assert body["status"] == "draft"
@@ -89,3 +89,24 @@ def test_substitutes_all_variables(template_path, variables, wp_meta):
     assert "42" in result  # hero_image_id
     assert "A spring garden." in result
     assert "{{" not in result  # no un-substituted variables remain
+
+
+@rsps_lib.activate
+def test_raises_on_publish_failure(template_path, variables, wp_meta):
+    rsps_lib.add(rsps_lib.GET, PAGES_URL, json=[])  # slug check: no conflict
+    rsps_lib.add(rsps_lib.POST, PAGES_URL, status=500, body="Internal Server Error")
+
+    with pytest.raises(PublisherError, match="WP page create failed"):
+        publish_page(template_path, variables, wp_meta, WP_CONFIG)
+
+
+@rsps_lib.activate
+def test_raises_on_slug_conflict_during_update(template_path, variables, wp_meta):
+    wp_meta_with_id = {**wp_meta, "wp_page_id": 99}
+    # Page 99 exists
+    rsps_lib.add(rsps_lib.GET, f"{PAGES_URL}/99", json={"id": 99})
+    # But slug belongs to page 123 (different ID)
+    rsps_lib.add(rsps_lib.GET, PAGES_URL, json=[{"id": 123, "slug": "spring-2025"}])
+
+    with pytest.raises(PublisherError, match="slug.*already in use"):
+        publish_page(template_path, variables, wp_meta_with_id, WP_CONFIG)

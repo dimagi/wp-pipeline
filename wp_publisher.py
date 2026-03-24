@@ -42,7 +42,7 @@ def _check_slug_conflict(slug: str, page_id: int | None, wp_config: dict) -> Non
     )
     resp.raise_for_status()
     pages = resp.json()
-    if pages and pages[0]["id"] != page_id:
+    if pages and (page_id is None or int(pages[0]["id"]) != int(page_id)):
         raise PublisherError(
             f"wp_page_slug '{slug}' is already in use by page ID {pages[0]['id']}. "
             "Update wp_page_id in spec.md to target that page, or choose a different slug."
@@ -62,12 +62,16 @@ def publish_page(
     Returns: {id, url}
     """
     content = _substitute(template_path.read_text(), variables)
-    page_id: int | None = wp_meta.get("wp_page_id")
+    raw_id = wp_meta.get("wp_page_id")
+    try:
+        page_id: int | None = int(raw_id) if raw_id is not None else None
+    except (TypeError, ValueError) as exc:
+        raise PublisherError(f"Invalid wp_page_id: {raw_id!r}") from exc
     slug: str = wp_meta.get("wp_page_slug", "")
     status: str = wp_meta.get("wp_status", "draft")
 
     # Validate existing page if ID provided
-    if page_id:
+    if page_id is not None:
         check = requests.get(
             f"{_pages_url(wp_config)}/{page_id}",
             auth=_wp_auth(wp_config),
@@ -91,7 +95,7 @@ def publish_page(
         "slug": slug,
     }
 
-    if page_id:
+    if page_id is not None:
         resp = requests.post(
             f"{_pages_url(wp_config)}/{page_id}",
             json=payload,
@@ -108,9 +112,14 @@ def publish_page(
 
     if not resp.ok:
         raise PublisherError(
-            f"WP page {'update' if page_id else 'create'} failed: "
+            f"WP page {'update' if page_id is not None else 'create'} failed: "
             f"HTTP {resp.status_code} — {resp.text[:200]}"
         )
 
-    data = resp.json()
+    try:
+        data = resp.json()
+    except Exception as exc:
+        raise PublisherError(
+            f"WP returned non-JSON response after {'update' if page_id is not None else 'create'}"
+        ) from exc
     return {"id": data["id"], "url": data.get("link", "")}
