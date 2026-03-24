@@ -27,14 +27,11 @@ def update_dir(tmp_path, fixtures_dir):
 @rsps_lib.activate
 def test_pipeline_creates_draft_page(update_dir, monkeypatch):
     udir, tdir = update_dir
-    env = {
-        "FIGMA_TOKEN": "figma-test",
-        "FLICKR_API_KEY": "flickr-test",
-        "WP_BASE_URL": WP_BASE,
-        "WP_USER": "user",
-        "WP_APP_PASSWORD": "pass",
-    }
-    monkeypatch.setattr("os.environ", {**__import__("os").environ, **env})
+    monkeypatch.setenv("FIGMA_TOKEN", "figma-test")
+    monkeypatch.setenv("FLICKR_API_KEY", "flickr-test")
+    monkeypatch.setenv("WP_BASE_URL", WP_BASE)
+    monkeypatch.setenv("WP_USER", "user")
+    monkeypatch.setenv("WP_APP_PASSWORD", "pass")
 
     # Mock Flickr API
     rsps_lib.add(rsps_lib.GET, "https://www.flickr.com/services/rest/", json={
@@ -83,3 +80,21 @@ def test_staging_dir_cleaned_up_on_success(update_dir, monkeypatch):
         run(udir, template_dir=tdir)
 
         assert not staging.exists()
+
+
+def test_manifest_updated_on_failure(update_dir, monkeypatch):
+    udir, tdir = update_dir
+    monkeypatch.setenv("WP_BASE_URL", "https://example.com")
+    monkeypatch.setenv("WP_USER", "user")
+    monkeypatch.setenv("WP_APP_PASSWORD", "pass")
+
+    with patch("pipeline._collect_and_upload") as mock_upload, \
+         patch("pipeline._publish") as mock_publish:
+        mock_upload.return_value = {}
+        mock_publish.side_effect = RuntimeError("publish failed")
+
+        with pytest.raises(RuntimeError, match="publish failed"):
+            run(udir, template_dir=tdir)
+
+    manifest = json.loads((udir / "run-manifest.json").read_text())
+    assert manifest["status"] == "failed"

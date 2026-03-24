@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -68,7 +69,6 @@ def _collect_assets(parsed: dict, update_dir: Path, staging_dir: Path) -> None:
                         f"Asset '{source}' not in staging and FIGMA_TOKEN is not set"
                     )
                 fm = parsed["frontmatter"]
-                import subprocess
                 cmd = [
                     sys.executable, str(Path(__file__).parent / "figma_connector.py"),
                     "--file", fm["figma_file"],
@@ -125,7 +125,12 @@ def _publish(parsed: dict, asset_map: dict, template_dir: Path, wp_config: dict)
 
 def _update_manifest(update_dir: Path, page_result: dict, status: str) -> None:
     manifest_path = update_dir / "run-manifest.json"
-    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    manifest: dict = {}
+    if manifest_path.exists():
+        try:
+            manifest = json.loads(manifest_path.read_text())
+        except json.JSONDecodeError:
+            manifest = {}  # start fresh if manifest is corrupt
     manifest["page"] = page_result
     manifest["status"] = status
     manifest.setdefault("runs", []).append({
@@ -156,9 +161,10 @@ def run(update_dir: Path, template_dir: Path | None = None) -> None:
     print(f"  page_type: {fm['page_type']}, status: {fm.get('wp_status', 'draft')}")
 
     staging_dir = update_dir / "staging"
-    staging_dir.mkdir(exist_ok=True)
 
     try:
+        staging_dir.mkdir(exist_ok=True)
+
         # Phase 2: Collect and upload assets
         print("\n[2/4] Collecting and uploading assets…")
         asset_map = _collect_and_upload(parsed, update_dir, staging_dir, wp_config)
@@ -177,7 +183,10 @@ def run(update_dir: Path, template_dir: Path | None = None) -> None:
         print(f"Done. Draft preview: {page_result['url']}\n")
 
     except Exception:
-        _update_manifest(update_dir, {}, "failed")
+        try:
+            _update_manifest(update_dir, {}, "failed")
+        except Exception as manifest_err:
+            print(f"  Warning: could not update run-manifest.json: {manifest_err}", file=sys.stderr)
         raise
 
 
