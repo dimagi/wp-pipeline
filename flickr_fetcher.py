@@ -58,5 +58,7 @@ def fetch_photo(photo_id: str, dest_dir: Path, api_key: str) -> Path:
 
     img_resp = requests.get(url, timeout=60, stream=True)
     img_resp.raise_for_status()
-    dest.write_bytes(img_resp.content)
+    with dest.open("wb") as fh:
+        for chunk in img_resp.iter_content(chunk_size=65536):
+            fh.write(chunk)
     return dest
