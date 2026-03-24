@@ -1,0 +1,34 @@
+variables:
+  - name: hero_heading
+    type: text
+    required: true
+  - name: hero_subheading
+    type: text
+    required: true
+  - name: hero_image
+    type: image
+    required: true
+  - name: hero_image_alt
+    type: text
+    required: true
+  - name: cta_label
+    type: text
+    required: true
+  - name: cta_url
+    type: text
+    required: true
+  - name: feature_heading
+    type: text
+    required: false
+    fallback: ""
+  - name: feature_body
+    type: text
+    required: false
+    fallback: ""
+  - name: feature_image
+    type: image
+    required: false
+  - name: feature_image_alt
+    type: text
+    required: false
+    fallback: ""
