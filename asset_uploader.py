@@ -37,7 +37,7 @@ def _find_existing(filename: str, wp_config: dict) -> dict | None:
     for item in resp.json():
         # Confirm exact match — WP search is full-text, not exact
         src: str = item.get("source_url", "")
-        if src.endswith(f"/{filename}") or src.endswith(filename):
+        if src.endswith(f"/{filename}"):
             return {"id": item["id"], "url": src}
     return None
 
@@ -63,19 +63,25 @@ def _upload_file(filepath: Path, alt_text: str, wp_config: dict) -> dict:
     data = resp.json()
     attachment_id = data["id"]
     # Set alt text via POST to the media item
-    requests.post(
+    alt_resp = requests.post(
         f"{_media_url(wp_config)}/{attachment_id}",
         json={"alt_text": alt_text},
         auth=_wp_auth(wp_config),
         timeout=30,
     )
+    alt_resp.raise_for_status()
     return {"id": attachment_id, "url": data["source_url"]}
 
 
 def _load_manifest(update_dir: Path) -> dict:
     manifest_path = update_dir / "run-manifest.json"
     if manifest_path.exists():
-        return json.loads(manifest_path.read_text())
+        try:
+            return json.loads(manifest_path.read_text())
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(
+                f"Corrupt run-manifest.json in {update_dir}: {exc}"
+            ) from exc
     return {"assets": {}, "page": None, "runs": []}
 
 
@@ -111,7 +117,12 @@ def upload_assets(
         if filename in asset_map:
             continue
         # Check WP media library for duplicate
-        existing = _find_existing(filename, wp_config)
+        try:
+            existing = _find_existing(filename, wp_config)
+        except requests.HTTPError as exc:
+            raise UploaderError(
+                f"Failed to search media library for '{filename}': {exc}"
+            ) from exc
         if existing:
             asset_map[filename] = existing
         else:

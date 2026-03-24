@@ -17,7 +17,7 @@ def _make_image(tmp_path: Path, name: str = "test.jpg") -> Path:
 
 @rsps_lib.activate
 def test_uploads_new_file(tmp_path):
-    img = _make_image(tmp_path, "flickr-111.jpg")
+    _make_image(tmp_path, "flickr-111.jpg")
     # No existing media
     rsps_lib.add(rsps_lib.GET, MEDIA_URL, json=[])
     # Upload succeeds
@@ -32,7 +32,7 @@ def test_uploads_new_file(tmp_path):
 
 @rsps_lib.activate
 def test_deduplicates_existing_file(tmp_path):
-    img = _make_image(tmp_path, "flickr-222.jpg")
+    _make_image(tmp_path, "flickr-222.jpg")
     # Existing media found with exact filename match
     rsps_lib.add(rsps_lib.GET, MEDIA_URL, json=[{
         "id": 77,
@@ -52,7 +52,7 @@ def test_deduplicates_existing_file(tmp_path):
 def test_writes_run_manifest(tmp_path):
     staging = tmp_path / "staging"
     staging.mkdir()
-    img = _make_image(staging, "figma-hero.png")
+    _make_image(staging, "figma-hero.png")
     rsps_lib.add(rsps_lib.GET, MEDIA_URL, json=[])
     rsps_lib.add(rsps_lib.POST, MEDIA_URL, json={"id": 10, "source_url": "https://example.com/figma-hero.png"})
     rsps_lib.add(rsps_lib.POST, f"{MEDIA_URL}/10", json={"id": 10})
@@ -66,9 +66,23 @@ def test_writes_run_manifest(tmp_path):
 
 @rsps_lib.activate
 def test_raises_on_upload_failure(tmp_path):
-    img = _make_image(tmp_path, "bad.jpg")
+    _make_image(tmp_path, "bad.jpg")
     rsps_lib.add(rsps_lib.GET, MEDIA_URL, json=[])
     rsps_lib.add(rsps_lib.POST, MEDIA_URL, status=500)
 
     with pytest.raises(UploaderError, match="Failed to upload"):
         upload_assets(tmp_path, {"bad.jpg": "Bad image"}, WP_CONFIG)
+
+
+@rsps_lib.activate
+def test_skips_file_already_in_manifest(tmp_path):
+    img = _make_image(tmp_path, "flickr-333.jpg")
+    # Pre-populate manifest
+    manifest = {"assets": {"flickr-333.jpg": {"id": 55, "url": "https://example.com/flickr-333.jpg"}}, "page": None, "runs": []}
+    (tmp_path / "run-manifest.json").write_text(json.dumps(manifest))
+
+    result = upload_assets(tmp_path, {"flickr-333.jpg": "Already uploaded"}, WP_CONFIG, update_dir=tmp_path)
+
+    assert result["flickr-333.jpg"]["id"] == 55
+    # No HTTP calls at all
+    assert len(rsps_lib.calls) == 0
