@@ -1,3 +1,5 @@
+import shutil
+
 import pytest
 from pathlib import Path
 
@@ -17,7 +19,6 @@ def sample_spec_path(tmp_path, fixtures_dir):
 @pytest.fixture
 def template_dir(tmp_path, fixtures_dir):
     """Copy fixture templates to a tmp templates dir."""
-    import shutil
     tdir = tmp_path / "templates"
     tdir.mkdir()
     shutil.copy(fixtures_dir / "hero-landing.yaml", tdir / "hero-landing.yaml")

@@ -28,6 +28,7 @@ variables:
   - name: feature_image
     type: image
     required: false
+    # No fallback: optional image variables are omitted from the template when not provided
   - name: feature_image_alt
     type: text
     required: false
