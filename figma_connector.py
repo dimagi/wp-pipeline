@@ -297,8 +297,10 @@ def tokens_to_css(tokens: dict) -> str:
 
 # ─── Helpers ───────────────────────────────────────────────────────────────
 
-def safe_filename(name: str) -> str:
-    return re.sub(r"[^a-z0-9_-]", "_", name.lower())
+def figma_filename(name: str, fmt: str) -> str:
+    """Return canonical filename: figma-{slug}.{fmt}"""
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return f"figma-{slug}.{fmt}"
 
 
 def write_json(filepath: Path, data):
@@ -406,7 +408,7 @@ def main():
                     print(f"  ⚠ no URL returned for \"{node['name']}\"")
                     continue
 
-                filename = f"{safe_filename(node['name'])}.{fmt}"
+                filename = figma_filename(node["name"], fmt)
                 dest = assets_dir / filename
 
                 print(f"  ↓ {filename} … ", end="", flush=True)
