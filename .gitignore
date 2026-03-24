@@ -1,4 +1,5 @@
 .env
 .venv
+.playwright-mcp/
 .superpowers/
 figma-output/
