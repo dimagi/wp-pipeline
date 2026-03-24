@@ -1,0 +1,23 @@
+<!-- wp:cover {"id":{{hero_image_id}},"url":"{{hero_image_url}}","dimRatio":50,"overlayColor":"vivid-purple","minHeight":600,"minHeightUnit":"px"} -->
+<div class="wp-block-cover" style="min-height:600px">
+  <span aria-hidden="true" class="wp-block-cover__background has-vivid-purple-background-color has-background-dim-50 has-background-dim"></span>
+  <img class="wp-block-cover__image-background wp-image-{{hero_image_id}}" alt="{{hero_image_alt}}" src="{{hero_image_url}}" data-object-fit="cover"/>
+  <div class="wp-block-cover__inner-container">
+    <!-- wp:heading {"level":1,"textColor":"white","fontSize":"x-large"} -->
+    <h1 class="wp-block-heading has-white-color has-text-color has-x-large-font-size">{{hero_heading}}</h1>
+    <!-- /wp:heading -->
+    <!-- wp:paragraph {"textColor":"white"} -->
+    <p class="has-white-color has-text-color">{{hero_subheading}}</p>
+    <!-- /wp:paragraph -->
+    <!-- wp:buttons {"layout":{"type":"flex","justifyContent":"left"}} -->
+    <div class="wp-block-buttons">
+      <!-- wp:button {"backgroundColor":"white","textColor":"vivid-purple","style":{"border":{"radius":"30px"}}} -->
+      <div class="wp-block-button">
+        <a class="wp-block-button__link has-vivid-purple-color has-white-background-color has-text-color has-background wp-element-button" href="{{cta_url}}" style="border-radius:30px">{{cta_label}}</a>
+      </div>
+      <!-- /wp:button -->
+    </div>
+    <!-- /wp:buttons -->
+  </div>
+</div>
+<!-- /wp:cover -->
